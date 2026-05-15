@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Saffron — Recipe Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --bg: #0d0d0d;
+  --bg2: #141414;
+  --bg3: #1a1a1a;
+  --card: #161616;
+  --card2: #1e1e1e;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --accent: #e8a838;
+  --accent2: #f0c060;
+  --accent-dim: rgba(232,168,56,0.15);
+  --accent-glow: rgba(232,168,56,0.35);
+  --text: #f0ece4;
+  --text2: #a89e8c;
+  --text3: #6b6358;
+  --danger: #e05252;
+  --danger-dim: rgba(224,82,82,0.15);
+  --success: #52c07a;
+  --success-dim: rgba(82,192,122,0.15);
+  --info: #5294c0;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 8px 40px rgba(0,0,0,0.5);
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+  --font-display: 'Cormorant Garamond', serif;
+  --font-body: 'DM Sans', sans-serif;
+  --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+  --transition-spring: 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== CUSTOM SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text2); }
+
+/* ===== BACKGROUND TEXTURE ===== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(232,168,56,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 110%, rgba(232,168,56,0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 32px;
+  height: 68px;
+  background: rgba(13,13,13,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.navbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.logo-icon {
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, var(--accent), #c87820);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.03em;
+}
+.logo-text span { color: var(--accent); }
+
+.search-wrap {
+  flex: 1;
+  max-width: 380px;
+  position: relative;
+}
+.search-wrap svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text3);
+  pointer-events: none;
+}
+#searchInput {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 16px 10px 42px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: var(--transition);
+}
+#searchInput::placeholder { color: var(--text3); }
+#searchInput:focus {
+  border-color: var(--accent);
+  background: var(--bg2);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.navbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+}
+.filter-tab {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+.filter-tab:hover { color: var(--text); background: var(--bg3); }
+.filter-tab.active { background: var(--accent-dim); color: var(--accent); }
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #c87820);
+  color: #1a0f00;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px var(--accent-glow);
+}
+.btn-primary:active { transform: translateY(0); }
+.btn-ghost {
+  background: var(--bg3);
+  color: var(--text2);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--card2); }
+.btn-danger {
+  background: var(--danger-dim);
+  color: var(--danger);
+  border: 1px solid rgba(224,82,82,0.2);
+}
+.btn-danger:hover { background: rgba(224,82,82,0.25); }
+.btn-sm { padding: 7px 14px; font-size: 12px; border-radius: 8px; }
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  justify-content: center;
+}
+
+/* ===== HERO ===== */
+.hero {
+  position: relative;
+  padding: 80px 32px 60px;
+  text-align: center;
+  overflow: hidden;
+}
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(232,168,56,0.2);
+  border-radius: 100px;
+  padding: 6px 16px;
+  font-size: 12px;
+  color: var(--accent2);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(48px, 7vw, 88px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+.hero h1 em {
+  font-style: italic;
+  color: var(--accent);
+}
+.hero p {
+  font-size: 16px;
+  color: var(--text2);
+  max-width: 460px;
+  margin: 0 auto 36px;
+  line-height: 1.7;
+}
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.hero-stats {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  margin-top: 56px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.hero-stat { text-align: center; }
+.hero-stat-num {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 300;
+  color: var(--accent);
+  line-height: 1;
+}
+.hero-stat-label { font-size: 12px; color: var(--text3); margin-top: 4px; letter-spacing: 0.05em; }
+
+/* ===== MAIN CONTENT ===== */
+.main {
+  padding: 0 32px 80px;
+  position: relative;
+  z-index: 1;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--text);
+}
+.section-title span { color: var(--text2); font-size: 16px; font-family: var(--font-body); }
+.results-info {
+  font-size: 13px;
+  color: var(--text3);
+}
+
+/* ===== RECIPE GRID ===== */
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+
+/* ===== RECIPE CARD ===== */
+.recipe-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  animation: cardIn 0.4s ease both;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.recipe-card:hover {
+  border-color: var(--border2);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card);
+}
+.card-image-wrap {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  background: var(--bg3);
+}
+.card-image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.recipe-card:hover .card-image-wrap img { transform: scale(1.05); }
+.card-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  background: linear-gradient(135deg, var(--bg3), var(--card2));
+}
+.card-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(13,13,13,0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--text2);
+  letter-spacing: 0.04em;
+}
+.card-fav {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  background: rgba(13,13,13,0.8);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  transition: var(--transition-spring);
+  z-index: 2;
+}
+.card-fav:hover { transform: scale(1.2); background: var(--accent-dim); }
+.card-fav.active { color: var(--accent); }
+
+.card-body {
+  padding: 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.card-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--text);
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+.card-desc {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.6;
+  margin-bottom: 16px;
+  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-meta {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.card-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text3);
+}
+.card-meta-item svg { flex-shrink: 0; }
+.difficulty-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 2px;
+}
+.diff-easy { background: var(--success); }
+.diff-medium { background: var(--accent); }
+.diff-hard { background: var(--danger); }
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.card-actions .btn-ghost { flex: 1; }
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+  grid-column: 1 / -1;
+}
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 20px;
+  opacity: 0.5;
+}
+.empty-state h3 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 300;
+  color: var(--text2);
+  margin-bottom: 10px;
+}
+.empty-state p { font-size: 14px; color: var(--text3); }
+
+/* ===== MODAL ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition);
+}
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  transform: scale(0.95) translateY(10px);
+  transition: transform var(--transition);
+}
+.modal-overlay.open .modal {
+  transform: scale(1) translateY(0);
+}
+.modal-header {
+  padding: 28px 28px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--text);
+  line-height: 1.2;
+}
+.modal-title small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--text3);
+  font-weight: 300;
+  margin-top: 4px;
+}
+.modal-close {
+  width: 36px;
+  height: 36px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text2);
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+.modal-close:hover { background: var(--card2); color: var(--text); }
+.modal-body { padding: 24px 28px 28px; }
+
+/* ===== FORM ===== */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.form-group { display: flex; flex-direction: column; gap: 7px; }
+.form-group.span2 { grid-column: 1 / -1; }
+.form-label { font-size: 12px; color: var(--text2); font-weight: 500; letter-spacing: 0.04em; }
+.form-input, .form-select, .form-textarea {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: var(--transition);
+  width: 100%;
+}
+.form-input::placeholder, .form-textarea::placeholder { color: var(--text3); }
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--accent);
+  background: var(--bg2);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.form-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6358' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+.form-select option { background: var(--bg2); color: var(--text); }
+.form-textarea { resize: vertical; min-height: 88px; line-height: 1.6; }
+.form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+}
+
+/* ===== VIEW MODAL ===== */
+.view-modal .modal { max-width: 700px; }
+.view-image {
+  width: 100%;
+  height: 280px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 24px;
+  background: var(--bg3);
+}
+.view-image-placeholder {
+  width: 100%;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80px;
+  background: var(--bg3);
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+.view-title {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 300;
+  color: var(--text);
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+.view-meta {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.view-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text2);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.view-section-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--accent2);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.ingredient-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.ingredient-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text2);
+  padding: 8px 12px;
+  background: var(--bg3);
+  border-radius: 8px;
+}
+.ingredient-list li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.steps-list li {
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--text2);
+  line-height: 1.6;
+}
+.step-num {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent-dim);
+  border: 1px solid rgba(232,168,56,0.2);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.view-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ===== CONFIRM MODAL ===== */
+.confirm-modal .modal { max-width: 420px; }
+.confirm-icon {
+  width: 56px;
+  height: 56px;
+  background: var(--danger-dim);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+.confirm-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.confirm-text { font-size: 14px; color: var(--text2); line-height: 1.6; margin-bottom: 24px; }
+.confirm-actions { display: flex; gap: 10px; }
+.confirm-actions .btn { flex: 1; justify-content: center; }
+
+/* ===== TOAST ===== */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  color: var(--text);
+  min-width: 220px;
+  max-width: 320px;
+  animation: toastIn 0.35s var(--transition-spring) both;
+}
+.toast.removing {
+  animation: toastOut 0.3s ease both;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px) scale(0.95); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateX(20px) scale(0.95); }
+}
+.toast-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.toast.success .toast-icon { background: var(--success-dim); }
+.toast.error .toast-icon { background: var(--danger-dim); }
+.toast.info .toast-icon { background: rgba(82,148,192,0.15); }
+
+/* ===== FOOTER ===== */
+footer {
+  text-align: center;
+  padding: 32px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text3);
+}
+footer span { color: var(--accent); }
+
+/* ===== CATEGORY TAGS ===== */
+.category-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.cat-Indian { background: rgba(255,140,0,0.12); color: #ff8c00; }
+.cat-Chinese { background: rgba(220,50,50,0.12); color: #dc3232; }
+.cat-Italian { background: rgba(50,180,90,0.12); color: #32b45a; }
+.cat-Desserts { background: rgba(180,100,220,0.12); color: #b464dc; }
+.cat-Drinks { background: rgba(50,180,220,0.12); color: #32b4dc; }
+.cat-FastFood { background: rgba(255,180,0,0.12); color: #ffb400; }
+.cat-Healthy { background: rgba(80,200,100,0.12); color: #50c864; }
+.cat-Snacks { background: rgba(255,100,100,0.12); color: #ff6464; }
+
+/* ===== LOADING SPINNER ===== */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== PROGRESS BAR ===== */
+.page-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  width: 0%;
+  z-index: 999;
+  transition: width 0.3s ease;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+  .navbar { padding: 0 16px; gap: 12px; }
+  .filter-tabs { display: none; }
+  .search-wrap { max-width: none; }
+  .hero { padding: 48px 16px 40px; }
+  .main { padding: 0 16px 60px; }
+  .recipe-grid { grid-template-columns: 1fr; gap: 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-group.span2 { grid-column: 1; }
+  .ingredient-list { grid-template-columns: 1fr; }
+  .modal { border-radius: 16px; }
+  .modal-header, .modal-body { padding: 20px; }
+  .hero-stats { gap: 24px; }
+  .hero h1 { font-size: 40px; }
+}
+</style>
+</head>
+<body>
+
+<div class="page-progress" id="pageProgress"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <a href="#" class="navbar-logo">
+    <div class="logo-icon">🍋</div>
+    <span class="logo-text">Saff<span>ron</span></span>
+  </a>
+  <div class="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="Search recipes…" autocomplete="off" />
+  </div>
+  <div class="filter-tabs" id="filterTabs">
+    <button class="filter-tab active" data-filter="All">All</button>
+    <button class="filter-tab" data-filter="Indian">Indian</button>
+    <button class="filter-tab" data-filter="Italian">Italian</button>
+    <button class="filter-tab" data-filter="Chinese">Chinese</button>
+    <button class="filter-tab" data-filter="Desserts">Desserts</button>
+    <button class="filter-tab" data-filter="Drinks">Drinks</button>
+    <button class="filter-tab" data-filter="Healthy">Healthy</button>
+  </div>
+  <div class="navbar-right">
+    <button class="btn btn-primary" onclick="openAddModal()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Recipe
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">
+    <span>✦</span> Your Personal Kitchen Journal
+  </div>
+  <h1>Curate Your Culinary<br><em>Masterpieces</em></h1>
+  <p>A beautiful place to collect, organise, and rediscover every recipe that matters to you.</p>
+  <div class="hero-actions">
+    <button class="btn btn-primary" onclick="openAddModal()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add New Recipe
+    </button>
+    <button class="btn btn-ghost" onclick="document.getElementById('recipeSection').scrollIntoView({behavior:'smooth'})">
+      Browse Collection
+    </button>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="hero-stat-num" id="statTotal">0</div>
+      <div class="hero-stat-label">Total Recipes</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num" id="statCategories">0</div>
+      <div class="hero-stat-label">Categories</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num" id="statFavs">0</div>
+      <div class="hero-stat-label">Favourites</div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN RECIPES -->
+<main class="main" id="recipeSection">
+  <div class="section-header">
+    <h2 class="section-title">Recipe Collection <span id="recipeCountLabel"></span></h2>
+    <span class="results-info" id="resultsInfo"></span>
+  </div>
+  <div class="recipe-grid" id="recipeGrid"></div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  Made with <span>♥</span> by Saffron · Your personal recipe universe
+</footer>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-overlay" id="formModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="formModalTitle">New Recipe</h2>
+        <small id="formModalSub">Fill in the details below</small>
+      </div>
+      <button class="modal-close" onclick="closeFormModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <form id="recipeForm" onsubmit="submitRecipe(event)">
+        <div class="form-grid">
+          <div class="form-group span2">
+            <label class="form-label">Recipe Name *</label>
+            <input class="form-input" id="f_title" type="text" placeholder="e.g. Butter Chicken Masala" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select class="form-select" id="f_category" required>
+              <option value="">Select category</option>
+              <option>Indian</option>
+              <option>Chinese</option>
+              <option>Italian</option>
+              <option>Desserts</option>
+              <option>Drinks</option>
+              <option>Fast Food</option>
+              <option>Healthy</option>
+              <option>Snacks</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Difficulty *</label>
+            <select class="form-select" id="f_difficulty" required>
+              <option value="">Select difficulty</option>
+              <option>Easy</option>
+              <option>Medium</option>
+              <option>Hard</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cook Time *</label>
+            <input class="form-input" id="f_time" type="text" placeholder="e.g. 45 mins" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Servings</label>
+            <input class="form-input" id="f_servings" type="text" placeholder="e.g. 4 people" />
+          </div>
+          <div class="form-group span2">
+            <label class="form-label">Short Description</label>
+            <input class="form-input" id="f_desc" type="text" placeholder="One-liner about this recipe" />
+          </div>
+          <div class="form-group span2">
+            <label class="form-label">Image URL</label>
+            <input class="form-input" id="f_image" type="url" placeholder="https://…" />
+          </div>
+          <div class="form-group span2">
+            <label class="form-label">Ingredients (one per line) *</label>
+            <textarea class="form-textarea" id="f_ingredients" rows="5" placeholder="2 cups basmati rice&#10;500g chicken breast&#10;3 tbsp ghee" required></textarea>
+          </div>
+          <div class="form-group span2">
+            <label class="form-label">Cooking Steps (one per line) *</label>
+            <textarea class="form-textarea" id="f_steps" rows="6" placeholder="Heat oil in a pan over medium flame&#10;Add onions and sauté until golden&#10;…" required></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" onclick="closeFormModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="formSubmitBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Save Recipe
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW MODAL -->
+<div class="modal-overlay view-modal" id="viewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title">Recipe Details</h2>
+      </div>
+      <button class="modal-close" onclick="closeViewModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="viewModalBody"></div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay confirm-modal" id="confirmModal">
+  <div class="modal">
+    <div class="modal-body">
+      <div class="confirm-icon">🗑️</div>
+      <h3 class="confirm-title">Delete Recipe?</h3>
+      <p class="confirm-text">This will permanently remove <strong id="confirmRecipeName"></strong> from your collection. This action cannot be undone.</p>
+      <div class="confirm-actions">
+        <button class="btn btn-ghost" onclick="closeConfirmModal()">Keep it</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ===================== DATA ===================== */
+const STORAGE_KEY = 'saffron_recipes';
+let editingId = null;
+let deleteId = null;
+let activeFilter = 'All';
+let searchQuery = '';
+
+const CATEGORY_EMOJIS = {
+  Indian: '🍛', Chinese: '🥢', Italian: '🍝', Desserts: '🍰',
+  Drinks: '🥤', 'Fast Food': '🍔', Healthy: '🥗', Snacks: '🍿'
+};
+
+const DEFAULT_RECIPES = [
+  {
+    id: uid(), title: 'Butter Chicken Masala', category: 'Indian', difficulty: 'Medium',
+    time: '50 mins', servings: '4 people', desc: 'Rich, creamy tomato-based curry with tender chicken pieces in a velvety spiced sauce.',
+    image: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600&q=80',
+    ingredients: ['700g chicken pieces','3 tbsp butter','1 cup heavy cream','2 cups tomato purée','2 tbsp ginger-garlic paste','1 tsp garam masala','1 tsp kashmiri chilli','1 tsp cumin','Salt to taste','Fresh coriander'],
+    steps: ['Marinate chicken with yoghurt, chilli and ginger-garlic paste for 30 min','Grill or pan-fry chicken until charred; set aside','Melt butter in a kadai; sauté onions till golden','Add ginger-garlic paste and cook 2 min','Pour tomato purée and spices; simmer 15 min','Add cream and grilled chicken; simmer 10 min','Garnish with cream swirl and coriander'],
+    fav: true
+  },
+  {
+    id: uid(), title: 'Spaghetti Carbonara', category: 'Italian', difficulty: 'Medium',
+    time: '25 mins', servings: '2 people', desc: 'Classic Roman pasta with crispy guanciale, eggs, and pecorino — no cream needed.',
+    image: 'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?w=600&q=80',
+    ingredients: ['200g spaghetti','100g guanciale or pancetta','2 eggs + 2 yolks','60g pecorino romano','40g parmesan','Black pepper','Salt'],
+    steps: ['Cook spaghetti in salted boiling water until al dente','Fry guanciale in its own fat until crispy; remove from heat','Whisk eggs, yolks, and cheese with lots of black pepper','Drain pasta, reserve 1 cup pasta water','Off heat, toss pasta with guanciale fat','Add egg mixture and toss vigorously, adding pasta water to emulsify'],
+    fav: false
+  },
+  {
+    id: uid(), title: 'Kung Pao Chicken', category: 'Chinese', difficulty: 'Easy',
+    time: '30 mins', servings: '3 people', desc: 'Spicy stir-fried chicken with peanuts, dried chillies, and a bold savoury sauce.',
+    image: 'https://images.unsplash.com/photo-1525755662778-989d0524087e?w=600&q=80',
+    ingredients: ['400g chicken breast, diced','1/2 cup peanuts','6–8 dried red chillies','3 cloves garlic, sliced','1 tsp ginger, minced','2 tbsp soy sauce','1 tbsp rice vinegar','1 tsp sesame oil','1 tsp cornstarch','Sugar, scallions'],
+    steps: ['Marinate chicken with soy sauce and cornstarch for 15 min','Make sauce: soy sauce, vinegar, sugar, sesame oil mixed','Stir-fry dried chillies in hot oil 30 sec','Add chicken and cook until golden','Add garlic, ginger and scallions; toss 1 min','Pour sauce; add peanuts and toss to coat'],
+    fav: false
+  },
+  {
+    id: uid(), title: 'Mango Lassi', category: 'Drinks', difficulty: 'Easy',
+    time: '5 mins', servings: '2 people', desc: 'Chilled Indian yoghurt drink blended with ripe Alphonso mangoes and a hint of cardamom.',
+    image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=600&q=80',
+    ingredients: ['1 cup ripe mango pulp','1 cup plain yoghurt','1/2 cup cold milk','2 tbsp sugar','1/4 tsp cardamom powder','Pinch of saffron','Ice cubes'],
+    steps: ['Add mango pulp, yoghurt, and milk to blender','Add sugar and cardamom','Blend until completely smooth','Taste and adjust sugar','Pour over ice and garnish with saffron strands'],
+    fav: true
+  },
+  {
+    id: uid(), title: 'Tiramisu', category: 'Desserts', difficulty: 'Medium',
+    time: '4 hrs (incl. chill)', servings: '6 people', desc: 'Classic Italian coffee-soaked dessert with mascarpone cream and dusting of dark cocoa.',
+    image: 'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=600&q=80',
+    ingredients: ['250g mascarpone','3 eggs, separated','80g caster sugar','200ml espresso, cooled','2 tbsp Marsala wine','24 savoiardi (ladyfinger biscuits)','Cocoa powder to dust'],
+    steps: ['Beat egg yolks with sugar until pale and thick','Fold in mascarpone until smooth','Whisk egg whites to stiff peaks; fold into mascarpone mixture','Mix espresso with Marsala wine in a shallow dish','Dip each biscuit briefly in coffee mix and layer in dish','Spread half the cream, repeat biscuit layer, top with remaining cream','Refrigerate 4 hours; dust with cocoa before serving'],
+    fav: true
+  },
+  {
+    id: uid(), title: 'Avocado Toast', category: 'Healthy', difficulty: 'Easy',
+    time: '10 mins', servings: '1 person', desc: 'Wholesome smashed avocado on sourdough with poached egg and chilli flakes.',
+    image: 'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=600&q=80',
+    ingredients: ['2 slices sourdough bread','1 ripe avocado','1 egg','1 lemon, juiced','Chilli flakes','Sea salt & black pepper','Olive oil','Microgreens (optional)'],
+    steps: ['Toast sourdough until golden and crisp','Halve avocado, remove stone, scoop into bowl','Mash with lemon juice, salt and pepper','Poach egg in simmering water with vinegar for 3 min','Spread avocado generously on toast','Top with poached egg; finish with chilli flakes and olive oil'],
+    fav: false
+  },
+  {
+    id: uid(), title: 'Classic Margherita Pizza', category: 'Italian', difficulty: 'Hard',
+    time: '90 mins', servings: '2 people', desc: 'Neapolitan pizza with San Marzano tomatoes, fresh mozzarella and fragrant basil.',
+    image: 'https://images.unsplash.com/photo-1604382355076-af4b0eb60143?w=600&q=80',
+    ingredients: ['300g Tipo 00 flour','190ml warm water','7g instant yeast','1 tsp salt','1 tsp olive oil','200g San Marzano tomatoes','150g fresh mozzarella','Fresh basil leaves','Extra virgin olive oil'],
+    steps: ['Mix flour, yeast, salt; add water and oil to form dough','Knead 10 min until smooth and elastic; proof 1 hour','Crush tomatoes by hand; season with salt','Preheat oven to maximum with pizza stone inside','Stretch dough thin; spread tomato sauce','Tear mozzarella over top; bake 8–10 min until charred','Finish with fresh basil and olive oil drizzle'],
+    fav: false
+  },
+  {
+    id: uid(), title: 'Cheese Burst Burger', category: 'Fast Food', difficulty: 'Medium',
+    time: '35 mins', servings: '2 people', desc: 'Smashed beef patty with molten cheese centre, caramelised onions and house sauce.',
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=80',
+    ingredients: ['300g beef mince (80/20)','4 slices American cheese','1 tbsp butter','2 brioche buns','1 onion, sliced thin','Lettuce, tomato, pickles','Mayo, ketchup, mustard','Salt and black pepper'],
+    steps: ['Season mince with salt and pepper; form 2 balls (not patties)','Caramelise onions in butter on low heat 20 min','Heat cast iron pan to very high heat','Place beef ball and smash flat with spatula','Top with cheese immediately; cook 2 min per side','Toast buns in butter until golden','Assemble with sauce, lettuce, patty, onions and pickles'],
+    fav: false
+  },
+  {
+    id: uid(), title: 'Palak Paneer', category: 'Indian', difficulty: 'Easy',
+    time: '35 mins', servings: '4 people', desc: 'Vibrant spinach curry with soft paneer cubes, ginger and warm Indian spices.',
+    image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?w=600&q=80',
+    ingredients: ['250g paneer, cubed','400g spinach leaves','2 onions, chopped','2 tomatoes, pureed','2 tbsp ghee','1 tbsp ginger-garlic paste','1 tsp cumin seeds','1 tsp garam masala','2 tbsp cream','Salt to taste'],
+    steps: ['Blanch spinach in boiling water 2 min; blend to smooth purée','Heat ghee; fry paneer cubes until golden; set aside','Sauté cumin seeds until fragrant; add onions till golden','Add ginger-garlic paste and tomatoes; cook 8 min','Add spices and spinach purée; simmer 5 min','Fold in paneer and cream; simmer 3 min','Serve with naan or jeera rice'],
+    fav: false
+  },
+  {
+    id: uid(), title: 'Masala Chai', category: 'Drinks', difficulty: 'Easy',
+    time: '12 mins', servings: '2 cups', desc: 'Aromatic spiced Indian tea simmered with ginger, cardamom, cinnamon and cloves.',
+    image: 'https://images.unsplash.com/photo-1594631661960-34cb1b0c8f5a?w=600&q=80',
+    ingredients: ['2 cups water','1 cup whole milk','2 tsp CTC tea leaves','1 inch ginger, crushed','4 green cardamom pods','1 cinnamon stick','3 cloves','2 tsp sugar (or to taste','Pinch of black pepper'],
+    steps: ['Crush cardamom, cloves and cinnamon in mortar','Add water, ginger and whole spices to saucepan','Bring to boil and simmer 3 min','Add tea leaves; boil 1 min more','Pour in milk; bring back to boil','Simmer until desired colour and strength','Strain into cups; sweeten to taste'],
+    fav: true
+  },
+  {
+    id: uid(), title: 'Nachos Grande', category: 'Snacks', difficulty: 'Easy',
+    time: '20 mins', servings: '4 people', desc: 'Loaded tortilla chips with melted cheese, jalapeños, sour cream and fresh pico de gallo.',
+    image: 'https://images.unsplash.com/photo-1582169296194-e4d644c48063?w=600&q=80',
+    ingredients: ['200g tortilla chips','150g cheddar, grated','100g mozzarella, grated','1 can black beans','2 jalapeños, sliced','1 tomato, diced','1/2 red onion, diced','Fresh coriander','Sour cream and guacamole'],
+    steps: ['Preheat oven to 190°C','Spread chips in single layer on baking tray','Scatter drained beans over chips','Cover generously with mixed cheeses and jalapeños','Bake 12–15 min until cheese is bubbly','Make pico de gallo: tomato, onion, coriander, lime, salt','Top nachos with pico, sour cream and guacamole'],
+    fav: false
+  },
+  {
+    id: uid(), title: 'Dim Sum (Har Gow)', category: 'Chinese', difficulty: 'Hard',
+    time: '60 mins', servings: '20 dumplings', desc: 'Delicate steamed shrimp dumplings with translucent crystal skin — a dim sum classic.',
+    image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=600&q=80',
+    ingredients: ['300g wheat starch','50g tapioca starch','250ml boiling water','1 tsp oil','300g raw shrimp, peeled','100g bamboo shoots, minced','1 tbsp oyster sauce','1 tsp sesame oil','White pepper','Salt'],
+    steps: ['Mix wheat starch and tapioca starch; pour in boiling water and stir','Add oil; knead into smooth dough; rest 10 min','Chop shrimp roughly; mix with bamboo shoots, oyster sauce, sesame oil, salt','Divide dough into 20 pieces; roll each very thin and round','Place filling in centre; pleat and seal tightly','Line steamer with parchment; steam 8–10 min until translucent','Serve immediately with chilli oil'],
+    fav: false
+  }
+];
+
+/* ===================== UTILS ===================== */
+function uid() {
+  return 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function loadRecipes() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) return JSON.parse(stored);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_RECIPES));
+  return DEFAULT_RECIPES;
+}
+
+function saveRecipes(recipes) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+}
+
+function getRecipes() { return loadRecipes(); }
+
+/* ===================== RENDER ===================== */
+function getCategoryClass(cat) {
+  return 'cat-' + cat.replace(/\s/g, '');
+}
+
+function difficultyDot(level) {
+  const map = { Easy: 'diff-easy', Medium: 'diff-medium', Hard: 'diff-hard' };
+  return `<span class="difficulty-dot ${map[level] || 'diff-easy'}"></span>`;
+}
+
+function renderCard(recipe, delay = 0) {
+  const img = recipe.image
+    ? `<img src="${recipe.image}" alt="${recipe.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" loading="lazy" /><div class="card-image-placeholder" style="display:none">${CATEGORY_EMOJIS[recipe.category] || '🍽️'}</div>`
+    : `<div class="card-image-placeholder">${CATEGORY_EMOJIS[recipe.category] || '🍽️'}</div>`;
+
+  return `
+  <div class="recipe-card" data-id="${recipe.id}" style="animation-delay:${delay}ms">
+    <div class="card-image-wrap">
+      ${img}
+      <div class="card-badge">${recipe.category}</div>
+      <div class="card-fav ${recipe.fav ? 'active' : ''}" onclick="toggleFav('${recipe.id}', event)" title="Favourite">
+        ${recipe.fav ? '♥' : '♡'}
+      </div>
+    </div>
+    <div class="card-body">
+      <h3 class="card-title">${recipe.title}</h3>
+      <p class="card-desc">${recipe.desc || 'No description provided.'}</p>
+      <div class="card-meta">
+        <span class="card-meta-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${recipe.time}
+        </span>
+        <span class="card-meta-item">
+          ${difficultyDot(recipe.difficulty)} ${recipe.difficulty}
+        </span>
+        ${recipe.servings ? `<span class="card-meta-item">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          ${recipe.servings}
+        </span>` : ''}
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openViewModal('${recipe.id}')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          View
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="openEditModal('${recipe.id}')" title="Edit">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <button class="btn btn-danger btn-sm btn-icon" onclick="openConfirmModal('${recipe.id}')" title="Delete">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderGrid() {
+  const recipes = getRecipes();
+  const grid = document.getElementById('recipeGrid');
+
+  let filtered = recipes;
+  if (activeFilter !== 'All') {
+    filtered = filtered.filter(r => r.category === activeFilter);
+  }
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(r =>
+      r.title.toLowerCase().includes(q) ||
+      r.category.toLowerCase().includes(q) ||
+      (r.desc || '').toLowerCase().includes(q)
+    );
+  }
+
+  document.getElementById('resultsInfo').textContent =
+    searchQuery || activeFilter !== 'All'
+      ? `${filtered.length} result${filtered.length !== 1 ? 's' : ''} found`
+      : '';
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">${searchQuery ? '🔍' : '🍽️'}</div>
+      <h3>${searchQuery ? 'No recipes found' : 'Your collection is empty'}</h3>
+      <p>${searchQuery ? `No results for "${searchQuery}"` : 'Add your first recipe to get started.'}</p>
+    </div>`;
+  } else {
+    grid.innerHTML = filtered.map((r, i) => renderCard(r, i * 40)).join('');
+  }
+
+  updateStats(recipes);
+}
+
+function updateStats(recipes) {
+  document.getElementById('statTotal').textContent = recipes.length;
+  const cats = new Set(recipes.map(r => r.category));
+  document.getElementById('statCategories').textContent = cats.size;
+  document.getElementById('statFavs').textContent = recipes.filter(r => r.fav).length;
+  document.getElementById('recipeCountLabel').innerHTML = `<span>(${recipes.length})</span>`;
+}
+
+/* ===================== FAV ===================== */
+function toggleFav(id, e) {
+  e.stopPropagation();
+  const recipes = getRecipes();
+  const idx = recipes.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  recipes[idx].fav = !recipes[idx].fav;
+  saveRecipes(recipes);
+  renderGrid();
+  showToast(recipes[idx].fav ? '♥ Added to favourites' : '♡ Removed from favourites', 'info');
+}
+
+/* ===================== ADD/EDIT MODAL ===================== */
+function openAddModal() {
+  editingId = null;
+  document.getElementById('formModalTitle').textContent = 'New Recipe';
+  document.getElementById('formModalSub').textContent = 'Share your culinary creation';
+  document.getElementById('formSubmitBtn').innerHTML = `
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Save Recipe`;
+  document.getElementById('recipeForm').reset();
+  document.getElementById('formModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => document.getElementById('f_title').focus(), 300);
+}
+
+function openEditModal(id) {
+  const recipes = getRecipes();
+  const recipe = recipes.find(r => r.id === id);
+  if (!recipe) return;
+  editingId = id;
+
+  document.getElementById('formModalTitle').textContent = 'Edit Recipe';
+  document.getElementById('formModalSub').textContent = `Updating "${recipe.title}"`;
+  document.getElementById('formSubmitBtn').innerHTML = `
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+    Update Recipe`;
+
+  document.getElementById('f_title').value = recipe.title;
+  document.getElementById('f_category').value = recipe.category;
+  document.getElementById('f_difficulty').value = recipe.difficulty;
+  document.getElementById('f_time').value = recipe.time;
+  document.getElementById('f_servings').value = recipe.servings || '';
+  document.getElementById('f_desc').value = recipe.desc || '';
+  document.getElementById('f_image').value = recipe.image || '';
+  document.getElementById('f_ingredients').value = recipe.ingredients.join('\n');
+  document.getElementById('f_steps').value = recipe.steps.join('\n');
+
+  document.getElementById('formModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  closeViewModal();
+}
+
+function closeFormModal() {
+  document.getElementById('formModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function submitRecipe(e) {
+  e.preventDefault();
+  const recipes = getRecipes();
+  const recipe = {
+    id: editingId || uid(),
+    title: document.getElementById('f_title').value.trim(),
+    category: document.getElementById('f_category').value,
+    difficulty: document.getElementById('f_difficulty').value,
+    time: document.getElementById('f_time').value.trim(),
+    servings: document.getElementById('f_servings').value.trim(),
+    desc: document.getElementById('f_desc').value.trim(),
+    image: document.getElementById('f_image').value.trim(),
+    ingredients: document.getElementById('f_ingredients').value.split('\n').map(s => s.trim()).filter(Boolean),
+    steps: document.getElementById('f_steps').value.split('\n').map(s => s.trim()).filter(Boolean),
+    fav: false
+  };
+
+  if (editingId) {
+    const idx = recipes.findIndex(r => r.id === editingId);
+    recipe.fav = recipes[idx].fav;
+    recipes[idx] = recipe;
+    saveRecipes(recipes);
+    showToast('✏️ Recipe updated successfully', 'success');
+  } else {
+    recipes.unshift(recipe);
+    saveRecipes(recipes);
+    showToast('🎉 Recipe added to your collection', 'success');
+  }
+
+  closeFormModal();
+  renderGrid();
+}
+
+/* ===================== VIEW MODAL ===================== */
+function openViewModal(id) {
+  const recipes = getRecipes();
+  const r = recipes.find(rec => rec.id === id);
+  if (!r) return;
+
+  const imgHtml = r.image
+    ? `<img class="view-image" src="${r.image}" alt="${r.title}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div class="view-image-placeholder" style="display:none">${CATEGORY_EMOJIS[r.category] || '🍽️'}</div>`
+    : `<div class="view-image-placeholder">${CATEGORY_EMOJIS[r.category] || '🍽️'}</div>`;
+
+  const ingredientsHtml = r.ingredients.map(i => `<li>${i}</li>`).join('');
+  const stepsHtml = r.steps.map((s, idx) => `<li><span class="step-num">${idx + 1}</span><span>${s}</span></li>`).join('');
+
+  document.getElementById('viewModalBody').innerHTML = `
+    ${imgHtml}
+    <h2 class="view-title">${r.title}</h2>
+    <div class="view-meta">
+      <span class="view-meta-item">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        ${r.time}
+      </span>
+      <span class="view-meta-item">
+        ${difficultyDot(r.difficulty)} ${r.difficulty}
+      </span>
+      <span class="view-meta-item">${r.category}</span>
+      ${r.servings ? `<span class="view-meta-item">👥 ${r.servings}</span>` : ''}
+    </div>
+    ${r.desc ? `<p style="color:var(--text2);font-size:15px;line-height:1.7;margin-bottom:24px">${r.desc}</p>` : ''}
+
+    <h3 class="view-section-title">Ingredients</h3>
+    <ul class="ingredient-list">${ingredientsHtml}</ul>
+
+    <h3 class="view-section-title">Method</h3>
+    <ol class="steps-list">${stepsHtml}</ol>
+
+    <div class="view-actions">
+      <button class="btn btn-primary" onclick="openEditModal('${r.id}')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Edit Recipe
+      </button>
+      <button class="btn btn-danger" onclick="openConfirmModal('${r.id}');closeViewModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        Delete
+      </button>
+      <button class="btn btn-ghost" onclick="closeViewModal()">Close</button>
+    </div>
+  `;
+
+  document.getElementById('viewModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeViewModal() {
+  document.getElementById('viewModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ===================== CONFIRM/DELETE ===================== */
+function openConfirmModal(id) {
+  const recipes = getRecipes();
+  const recipe = recipes.find(r => r.id === id);
+  if (!recipe) return;
+  deleteId = id;
+  document.getElementById('confirmRecipeName').textContent = recipe.title;
+  document.getElementById('confirmModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('confirmDeleteBtn').onclick = () => deleteRecipe(id);
+}
+
+function closeConfirmModal() {
+  document.getElementById('confirmModal').classList.remove('open');
+  document.body.style.overflow = '';
+  deleteId = null;
+}
+
+function deleteRecipe(id) {
+  let recipes = getRecipes();
+  const recipe = recipes.find(r => r.id === id);
+  recipes = recipes.filter(r => r.id !== id);
+  saveRecipes(recipes);
+  closeConfirmModal();
+  renderGrid();
+  showToast(`🗑️ "${recipe?.title}" deleted`, 'error');
+}
+
+/* ===================== TOAST ===================== */
+function showToast(message, type = 'success') {
+  const icons = { success: '✓', error: '✕', info: '✦' };
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<div class="toast-icon">${icons[type] || '✓'}</div><span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('removing');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+/* ===================== SEARCH & FILTER ===================== */
+document.getElementById('searchInput').addEventListener('input', function () {
+  searchQuery = this.value.trim();
+  renderGrid();
+});
+
+document.getElementById('filterTabs').addEventListener('click', function (e) {
+  const tab = e.target.closest('.filter-tab');
+  if (!tab) return;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  tab.classList.add('active');
+  activeFilter = tab.dataset.filter;
+  renderGrid();
+});
+
+/* ===================== KEYBOARD & OVERLAY CLOSE ===================== */
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    closeFormModal();
+    closeViewModal();
+    closeConfirmModal();
+  }
+});
+
+['formModal', 'viewModal', 'confirmModal'].forEach(id => {
+  document.getElementById(id).addEventListener('click', function (e) {
+    if (e.target === this) {
+      closeFormModal();
+      closeViewModal();
+      closeConfirmModal();
+    }
+  });
+});
+
+/* ===================== SCROLL PROGRESS ===================== */
+window.addEventListener('scroll', function () {
+  const progress = document.getElementById('pageProgress');
+  const scrollTop = document.documentElement.scrollTop;
+  const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  progress.style.width = (scrollTop / scrollHeight * 100) + '%';
+});
+
+/* ===================== INIT ===================== */
+renderGrid();
+</script>
+</body>
+</html>
